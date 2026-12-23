@@ -14,12 +14,11 @@ export class AuthService {
    */
   async checkEmail(email: string) {
     // Validasi format email dasar
+    const normalizedEmail = email.trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email)) {
+    if (!normalizedEmail || !emailRegex.test(normalizedEmail)) {
       throw new Error('Format email tidak valid');
     }
-
-    const normalizedEmail = email.trim().toLowerCase();
     const existingUser = await this.authRepository.findByEmail(normalizedEmail);
 
     if (existingUser) {

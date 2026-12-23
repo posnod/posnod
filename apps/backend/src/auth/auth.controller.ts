@@ -38,7 +38,9 @@ export class AuthController {
           ? error.message
           : 'Terjadi kesalahan saat memeriksa email';
 
-      res.status(400).json({
+      const statusCode = error instanceof Error && error.message === 'Format email tidak valid' ? 400 : 500;
+
+      res.status(statusCode).json({
         success: false,
         message,
       });

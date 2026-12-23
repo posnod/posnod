@@ -1,0 +1,173 @@
+/api/topics:
+  get:
+    summary: Ambil daftar topik
+    responses:
+      '200':
+        description: Daftar topik
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Topic'
+  post:
+    summary: Buat topik baru
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              description: { type: string }
+    responses:
+      '201':
+        description: Topik berhasil dibuat
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Topic'
+/api/topics/{id}:
+  get:
+    summary: Ambil detail topik
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Detail topik
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Topic'
+      '404':
+        description: Topik tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Error'
+  put:
+    summary: Perbarui topik
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Topic'
+    responses:
+      '200':
+        description: Topik berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Topic'
+  delete:
+    summary: Hapus topik
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Topik berhasil dihapus
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string }
+/api/topics/follow:
+  post:
+    summary: Ikuti / berhenti mengikuti topik
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [topicId, follow]
+            properties:
+              topicId: { type: string }
+              follow: { type: boolean }
+    responses:
+      '200':
+        description: Status follow diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                following: { type: boolean }
+                followersCount: { type: integer }
+/api/auth/topic:
+  post:
+    summary: Menyimpan pilihan Topik pengguna saat onboarding
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, topics]
+            properties:
+              email:
+                type: string
+                format: email
+              topics:
+                type: array
+                minItems: 1
+                description: Minimal satu Topik dipilih pengguna.
+                items:
+                  type: string
+                  example: Riset
+    responses:
+      '200':
+        description: Pilihan Topik tersimpan
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string }
+                topics:
+                  type: array
+                  items:
+                    type: string
+      '400':
+        description: Validasi gagal atau daftar Topik kosong
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Error'
+      '401':
+        description: Pengguna belum terautentikasi
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Error'
+      '500':
+        description: Kesalahan server
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Error'

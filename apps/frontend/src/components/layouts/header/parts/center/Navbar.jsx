@@ -1,14 +1,8 @@
-"use client";
-
 import React from 'react';
-import Link from 'next/link';
 
-const Navbar = () => {
+export default function HeaderCenter() {
   return (
-    <nav className="hidden md:flex items-center space-x-8">
-      <p>Template Posnod</p>
-    </nav>
+    <button className="">
+    </button>
   );
-};
-
-export default Navbar;
+}

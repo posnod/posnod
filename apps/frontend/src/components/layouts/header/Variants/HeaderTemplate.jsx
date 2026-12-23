@@ -1,82 +1,59 @@
 'use client';
 
-import Link from 'next/link';
-import { useState } from 'react';
-import { Layout } from "@/components/layouts/Layout";
-import LogoPosnod from '@/components/icons/brand/PosnodIcon';
-import Navbar from '@/components/layouts/header/parts/center/Navbar';
-import LogoShield from '@/components/icons/system/ShieldIcon';
-import DotsVerticalIcon from '@/components/icons/ui/DotsVerticalIcon';
-import CloseIcon from '@/components/icons/ui/CloseIcon';
 import { usePathname } from 'next/navigation';
+import { Layout } from "@/components/layouts/Layout";
+import Navbar from '@/components/layouts/header/parts/center/Navbar';
+import HeaderLeft from '@/components/layouts/header/parts/left/Content'
+import HeaderRight from '@/components/layouts/header/parts/right/Profesional';
+import LinearMenuCompact from '@/components/icons/pages/LinearMenuCompact';
 
-export default function HeaderTemplate({ size = "lg" }) {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+const menuItems = [
+  { label: 'Koneksi', href: '/Home/Koneksi', rightLabel: 'Koneksi Profesional' },
+  { label: 'Topik', href: '/Home/Topik', rightLabel: 'Profesional Teratas' },
+  { label: 'Private Mode', href: '/Private', rightLabel: 'Profesional Terkoneksi' },
+  { label: 'Pesan', href: '/Message', rightLabel: 'Pesan' },
+];
+
+const searchMenuItem = { label: 'Pencarian', href: '/Search', rightLabel: 'Mulai Dari Topik' };
+
+export default function HeaderTemplate({ size = "sm", left, center, right, className }) {
   const pathname = usePathname();
-  const isHomePage = pathname === '/';
-
-  if (!isHomePage) {
-    return null; // Jangan tampilkan header di luar halaman home
-  }
+  const matchedItem = menuItems.find(m => pathname?.startsWith(m.href)) ?? menuItems[0];
+  const isSearch = pathname?.startsWith('/Search');
+  const isPrivate = pathname?.startsWith('/Private');
+  const isMessage = pathname?.startsWith('/Message');
+  const isHome = pathname?.startsWith('/Home');
+  const selectedItem = isSearch ? searchMenuItem : matchedItem;
+  const dropdownItems = menuItems.filter((m) => m.href !== '/Private' && !(isHome && m.href === '/Message'));
 
   return (
-    <header className="w-full bg-primary border-b relative z-40">
+    <header className={`w-full bg-transparent ${className || ''}`}>
       <Layout size={size}>
         <div className="header-row">
-          <div className="header-left">
-            <Link href="/" aria-label="home" className="block">
-              <LogoPosnod />
-            </Link>
+          <div className="header-left pl-16">
+            {left ?? (
+              isMessage ? (
+                <h1 className="text-h4 text-primary">Pesan</h1>
+              ) : (
+                <HeaderLeft
+                  selectedItem={selectedItem}
+                  onSelect={() => {}}
+                  menuItems={dropdownItems}
+                  isSearch={isSearch}
+                  hideDropdown={isPrivate}
+                  searchLabel="Pencarian"
+                />
+              )
+            )}
           </div>
-
-          <div className="header-center max-md:hidden">
-            <Navbar />
+          <div className="header-center">
+            {center ?? <Navbar />}
           </div>
-
-          <div className="header-right">
-            <button
-              onClick={() => setIsMenuOpen(true)}
-              className="md:hidden p-2 text-primary"
-              aria-label="Open menu"
-            >
-              <DotsVerticalIcon className="w-5 h-5" />
-            </button>
-
-            <div className="hidden md:block">
-              <LogoShield />
-            </div>
+          <div className="header-right pr-72">
+            {right ?? <HeaderRight label={selectedItem.rightLabel} icon={isMessage ? LinearMenuCompact : null} />}
           </div>
         </div>
       </Layout>
-
-      {isMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 bg-white">
-          <div className="layout pt-6 pb-4 flex justify-between items-center">
-            <Link href="/" onClick={() => setIsMenuOpen(false)}>
-              <LogoPosnod />
-            </Link>
-            <button
-              onClick={() => setIsMenuOpen(false)}
-              className="p-2 text-gray-700 rounded hover:bg-gray-100"
-              aria-label="Close menu"
-            >
-              <CloseIcon className="w-5 h-5 block m-auto" />
-            </button>
-          </div>
-
-          <div className="layout pt-4 pb-8">
-            <div className="flex flex-col items-start gap-4">
-              <div className="w-full [&>nav]:flex [&>nav]:flex-col [&>nav]:gap-4 [&_a]:block">
-                <Navbar />
-              </div>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-gray-200 flex justify-center">
-              <LogoShield />
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

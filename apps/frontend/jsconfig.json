@@ -1,9 +1,18 @@
 {
   "compilerOptions": {
-    "jsx": "react",
-    "baseUrl": ".", 
+    "jsx": "preserve",
+    "moduleResolution": "node",
     "paths": {
-      "@/*": ["src/*"]
-    }
-  }
+      "@/*": ["./src/*"],
+      "@icons/pages/*": ["./src/components/icons/pages/*"],
+      "@icons/system/*": ["./src/components/icons/system/*"]
+    },
+    "ignoreDeprecations": "6.0"
+  },
+  "exclude": [
+    "node_modules",
+    ".next",
+    "src/components/ui/nav",
+    "src/app/Auth/Register"
+  ]
 }
