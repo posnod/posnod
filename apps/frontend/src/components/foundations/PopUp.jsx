@@ -6,7 +6,7 @@ import { useRequestOtp, useVerifyOtp } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
 import CloseIcon from "@/components/icons/system/CloseIcon";
 
-export default function EmailVerification({ email = "", onClose }) {
+export default function AuthPopup({ email = "", onClose }) {
   const router = useRouter();
   const { requestOtp, loading: requesting, error: requestError } = useRequestOtp();
   const { verifyOtp, loading: verifying, error: verifyError } = useVerifyOtp();
@@ -107,17 +107,17 @@ export default function EmailVerification({ email = "", onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-white px-4 py-8">
-      {/* Card */}
-      <div className="relative w-full max-w-130 radius-32 border border-medium bg-white px-8 py-10 md:px-12 md:py-12">
-        {/* Close */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup"
-          className="absolute top-6 right-6 text-secondary"
-        >
-          <CloseIcon className="w-4 h-4" />
-        </button>
+      <div className="relative w-full max-w-lg radius-32 border border-medium bg-white px-8 py-10 md:px-12 md:py-12">
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="absolute top-6 right-6 text-secondary"
+          >
+            <CloseIcon className="w-4 h-4" />
+          </button>
+        )}
 
         <h1 className="text-s1 text-primary mb-4">Verifikasi Email</h1>
 

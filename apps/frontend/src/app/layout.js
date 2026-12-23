@@ -18,15 +18,15 @@ export default function RootLayout({ children }) {
 
   return (
     <html lang="en">
-      <body className="flex flex-col min-h-screen overflow-x-hidden">
+      <body className="flex flex-col min-h-screen overflow-x-hidden" suppressHydrationWarning>
         {isLoading && (
-          <div className="fixed inset-0 z-50 bg-primary flex flex-col items-center justify-center">
+          <div className="fixed inset-0 z-50 bg-primary flex flex-col items-center justify-center" suppressHydrationWarning>
             <div className="w-16 h-16 mb-8">
-              <img
-                src="/images/LogoLoading.png"
-                alt="Posnod Logo"
-                className="w-full h-full object-contain"
-              />
+            <image
+              src="/images/LogoLoading.png"
+              alt="Posnod Logo"
+              className="w-full h-full object-contain" suppressHydrationWarning
+            />
             </div>
             <p className="text-sm text-secondary fixed bottom-4 left-0 right-0 text-center">
               <span className="font-bold">Media</span>{" "}

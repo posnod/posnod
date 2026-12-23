@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@config '../../tailwind.config.js';
 @import './typography.css';
 @import './tokens.css';
 

@@ -100,7 +100,7 @@ function TopicSelectionForm() {
           type="button"
           onClick={handleClose}
           aria-label="Tutup"
-          className="absolute top-5 right-5 w-7 h-7 flex items-center justify-center rounded-full text-secondary hover-text-primary transition-colors"
+          className="absolute top-5 right-5 w-7 h-7 flex items-center justify-center rounded-full text-secondary hover:text-primary transition-colors"
         >
           <CloseIcon className="w-4 h-4" />
         </button>
