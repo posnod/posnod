@@ -1,0 +1,234 @@
+paths:
+  /api/account/profile:
+    patch:
+      summary: Mengubah nama dan username
+      tags: [Profile, Account Information]
+      description: Mengubah nama dan/atau username akun. Setidaknya satu field wajib diisi. Username harus unik.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+            example:
+              name: "Budi Santoso"
+              username: "budisantoso"
+      responses:
+        '200':
+          description: Profil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  id: "acc_1234567890"
+                  name: "Budi Santoso"
+                  username: "budisantoso"
+                message: "Profil berhasil diperbarui"
+        '400':
+          description: Request tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "Field wajib tidak lengkap"
+                  details:
+                    missing: ["name", "username"]
+        '409':
+          description: Username sudah digunakan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "USERNAME_ALREADY_USED"
+                  message: "Username sudah digunakan oleh akun lain"
+                  details:
+                    field: "username"
+
+  /api/account/email:
+    get:
+      summary: Melihat informasi email akun
+      tags: [Profile, Account Information]
+      description: Mengembalikan informasi email utama, status verifikasi, dan email baru yang sedang menunggu verifikasi (jika ada).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Informasi email berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/EmailInfo'
+              example:
+                success: true
+                data:
+                  email: "budi@example.com"
+                  emailVerified: true
+                  pendingEmail: "budi.baru@example.com"
+                  pendingEmailExpiresAt: "2026-11-20T09:05:00Z"
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      summary: Mengubah email
+      tags: [Profile, Account Information]
+      description: |
+        Mengubah email utama akun. Permintaan memerlukan email baru dan password saat ini untuk konfirmasi.
+
+        Alur perubahan email:
+        1. Client mengirim email baru dan password saat ini.
+        2. Server memverifikasi password. Jika salah, respons 403.
+        3. Jika email baru sudah digunakan oleh akun lain, respons 409.
+        4. Jika berhasil, sistem menyimpan email baru sebagai pendingEmail beserta pendingEmailExpiresAt dan mengirimkan link/kode verifikasi ke email baru. Email lama tetap menjadi email utama dan tetap terverifikasi sampai verifikasi diselesaikan.
+        5. Pengguna membuka link verifikasi dari email baru (atau memanggil POST /api/account/email/verify dengan kode verifikasi).
+        6. Setelah verifikasi berhasil, email utama digantikan dengan email baru, email baru ditandai terverifikasi, dan pendingEmail dikosongkan.
+        7. Jika verifikasi tidak diselesaikan sebelum pendingEmailExpiresAt, permintaan pending dibatalkan dan email lama tetap digunakan.
+
+        Untuk meminta verifikasi ulang, ulangi PATCH ini atau gunakan endpoint verifikasi ulang jika tersedia.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEmailRequest'
+            example:
+              email: "budi.baru@example.com"
+              currentPassword: "passwordLama123"
+      responses:
+        '200':
+          description: Permintaan perubahan email diproses, verifikasi dikirim ke email baru
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  pendingEmail: "budi.baru@example.com"
+                  pendingEmailExpiresAt: "2026-11-20T09:05:00Z"
+                message: "Kode verifikasi telah dikirim ke email baru. Verifikasi email sebelum email utama digantikan."
+        '400':
+          description: Email tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "INVALID_EMAIL"
+                  message: "Format email tidak valid"
+                  details:
+                    field: "email"
+        '403':
+          description: Password konfirmasi salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "INVALID_CREDENTIALS"
+                  message: "Password saat ini salah"
+                  details: null
+        '409':
+          description: Email sudah digunakan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "EMAIL_ALREADY_USED"
+                  message: "Email sudah digunakan oleh akun lain"
+                  details:
+                    field: "email"
+
+  /api/account/email/verify:
+    post:
+      summary: Memverifikasi email baru yang menunggu
+      tags: [Profile, Account Information]
+      description: |
+        Memverifikasi email baru yang menunggu setelah perubahan email melalui PATCH /api/account/email.
+        Server memeriksa kode verifikasi yang dikirim ke email baru. Jika valid dan belum kedaluwarsa, email utama digantikan dengan email baru, email baru ditandai terverifikasi, dan pendingEmail dikosongkan.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+            example:
+              email: "budi.baru@example.com"
+              verificationCode: "123456"
+      responses:
+        '200':
+          description: Email baru berhasil diverifikasi dan menjadi email utama
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  email: "budi.baru@example.com"
+                  emailVerified: true
+                message: "Email baru telah diverifikasi dan kini adalah email utama akun Anda."
+        '400':
+          description: Kode verifikasi tidak valid atau kedaluwarsa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "EMAIL_VERIFY_INVALID"
+                  message: "Kode verifikasi tidak valid atau sudah kedaluwarsa"
+                  details: null
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Tidak ada email baru yang menunggu verifikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "NO_PENDING_EMAIL"
+                  message: "Tidak ada email baru yang menunggu verifikasi"
+                  details: null
+

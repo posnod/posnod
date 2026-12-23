@@ -1,0 +1,443 @@
+# Unit API - Professional Unit and Personal Unit management
+
+paths:
+  /units:
+    get:
+      tags: [Unit]
+      summary: List units
+      description: List units accessible to the current user. Professional units (public) and personal units (owned by user) are returned.
+      parameters:
+        - name: type
+          in: query
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/UnitType'
+          description: Filter by unit type
+        - name: ownerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by owner ID
+        - name: topicId
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Filter by topic ID
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Paginated list of units
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '../openapi.yaml#/components/schemas/PaginatedResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '../openapi.yaml#/components/schemas/Unit'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+    post:
+      tags: [Unit]
+      summary: Create a unit
+      description: Create a new Professional Unit or Personal Unit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '../openapi.yaml#/components/schemas/CreateProfessionalUnitRequest'
+                - $ref: '../openapi.yaml#/components/schemas/CreatePersonalUnitRequest'
+            examples:
+              professional:
+                summary: Create Professional Unit
+                value:
+                  name: "My Professional Unit"
+                  description: "A unit for my content"
+                  type: professional
+                  topicIds: ["550e8400-e29b-41d4-a716-446655440000"]
+                  visibility: public
+              personal:
+                summary: Create Personal Unit
+                value:
+                  name: "My Personal Collection"
+                  description: "Personal curated content"
+                  type: personal
+      responses:
+        '201':
+          description: Unit created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Unit'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '403':
+          description: Forbidden - Professional role required for professional units
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /units/{unitId}:
+    get:
+      tags: [Unit]
+      summary: Get unit details
+      description: Get detailed information about a specific unit including its posts.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Unit details with posts
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/UnitWithPosts'
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+    put:
+      tags: [Unit]
+      summary: Update a unit
+      description: Update unit details. Only the owner can update their unit.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/UpdateUnitRequest'
+      responses:
+        '200':
+          description: Unit updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Unit'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '403':
+          description: Forbidden - Not the owner
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+    delete:
+      tags: [Unit]
+      summary: Delete a unit
+      description: Delete a unit. Only the owner can delete. Professional units must have no posts before deletion.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Unit deleted successfully
+        '400':
+          description: Cannot delete - unit has posts
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '403':
+          description: Forbidden - Not the owner
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /units/{unitId}/topics:
+    put:
+      tags: [Unit]
+      summary: Update unit topics
+      description: Link or unlink topics to a Professional Unit. Only available for professional units.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [topicIds]
+              properties:
+                topicIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Topics updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Unit'
+        '400':
+          description: Validation error or unit is not professional
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '403':
+          description: Forbidden - Not the owner
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /units/{unitId}/posts:
+    post:
+      tags: [Unit]
+      summary: Add post to unit
+      description: Add a post to a unit. For Professional Units, the post must be owned by the professional. For Personal Units, any published post can be added.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/AddPostToUnitRequest'
+      responses:
+        '201':
+          description: Post added to unit
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/UnitWithPosts'
+        '400':
+          description: Validation error or post already in unit
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '403':
+          description: Forbidden - Not the owner or post not accessible
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit or post not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+    delete:
+      tags: [Unit]
+      summary: Remove post from unit
+      description: Remove a post from a unit. The post itself is not deleted.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: postId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Post removed from unit
+        '403':
+          description: Forbidden - Not the owner
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit or post not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /units/{unitId}/reorder:
+    put:
+      tags: [Unit]
+      summary: Reorder posts in unit
+      description: Reorder posts within a unit by providing the full list of post IDs in new order.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../openapi.yaml#/components/schemas/ReorderUnitPostsRequest'
+      responses:
+        '200':
+          description: Posts reordered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/UnitWithPosts'
+        '400':
+          description: Validation error - invalid post IDs or count mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '403':
+          description: Forbidden - Not the owner
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+  /units/{unitId}/follow:
+    post:
+      tags: [Unit]
+      summary: Follow a professional unit
+      description: Follow a public professional unit to receive updates.
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Successfully followed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isFollowing:
+                    type: boolean
+                  followerCount:
+                    type: integer
+        '400':
+          description: Cannot follow own unit or private unit
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'
+
+    delete:
+      tags: [Unit]
+      summary: Unfollow a professional unit
+      parameters:
+        - name: unitId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Successfully unfollowed
+        '404':
+          description: Unit not found
+          content:
+            application/json:
+              schema:
+                $ref: '../openapi.yaml#/components/schemas/Error'

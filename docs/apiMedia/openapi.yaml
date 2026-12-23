@@ -1,0 +1,874 @@
+openapi: 3.1.0
+info:
+  title: Posnod Media API
+  version: 1.0.0
+  description: |
+    API for Posnod - A platform for professional content creation and personal curation.
+    
+    ## Unit Types
+    
+    ### Professional Unit
+    Created and managed by professionals as containers for their content.
+    - Professionals must have a Unit before uploading content
+    - One Unit can hold many contents
+    - One Unit can be linked to multiple Topics
+    - One content can belong to multiple Units
+    - Content order is determined by the professional
+    - No professional content exists without a Unit
+    
+    ### Personal Unit
+    Created and managed by users in Private Mode for collecting content from various professionals.
+    - Users can create Personal Units
+    - Each Unit must have name and description
+    - Users can create empty Units first
+    - Users can add content from various professionals
+    - One content can be in multiple Personal Units
+    - Users can remove content and reorder
+    - Currently only accessible by creator (future: community sharing)
+    - Personal Units store references only, not ownership
+
+servers:
+  - url: https://api.posnod.com/v1
+    description: Production server
+  - url: https://staging-api.posnod.com/v1
+    description: Staging server
+  - url: http://localhost:3000/v1
+    description: Local development
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Authentication
+    description: User authentication and authorization
+  - name: Account
+    description: Account management
+  - name: Profile
+    description: User profile and professional identity
+  - name: Post
+    description: Content management (Professional content)
+  - name: Topic
+    description: Topic management for content categorization
+  - name: Unit
+    description: Professional Unit and Personal Unit management
+  - name: Focus
+    description: Focus/interest management
+  - name: Comment
+    description: Comment system
+  - name: Notification
+    description: Notification system
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # Common schemas
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, CONFLICT, INTERNAL_ERROR]
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+      required: [code, message]
+
+    PaginationParams:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      required: [page, limit]
+
+    PaginatedResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+        meta:
+          type: object
+          properties:
+            page:
+              type: integer
+            limit:
+              type: integer
+            total:
+              type: integer
+            totalPages:
+              type: integer
+          required: [page, limit, total, totalPages]
+
+    # User schemas
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+          pattern: '^[a-zA-Z0-9_]{3,30}$'
+        displayName:
+          type: string
+          maxLength: 100
+        avatarUrl:
+          type: string
+          format: uri
+        bio:
+          type: string
+          maxLength: 500
+        isProfessional:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, email, username, displayName, isProfessional, createdAt, updatedAt]
+
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            followerCount:
+              type: integer
+            followingCount:
+              type: integer
+            unitCount:
+              type: integer
+            postCount:
+              type: integer
+            isFollowing:
+              type: boolean
+          required: [followerCount, followingCount, unitCount, postCount, isFollowing]
+
+    # Authentication schemas
+    RegisterRequest:
+      type: object
+      required: [email, password, username, displayName]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        username:
+          type: string
+          pattern: '^[a-zA-Z0-9_]{3,30}$'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+
+    RefreshTokenRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+
+    # Account schemas
+    UpdateAccountRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        currentPassword:
+          type: string
+
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+
+    # Profile schemas
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        username:
+          type: string
+          pattern: '^[a-zA-Z0-9_]{3,30}$'
+        bio:
+          type: string
+          maxLength: 500
+        avatarUrl:
+          type: string
+          format: uri
+        isProfessional:
+          type: boolean
+
+    ProfessionalProfile:
+      allOf:
+        - $ref: '#/components/schemas/UserProfile'
+        - type: object
+          properties:
+            expertise:
+              type: array
+              items:
+                type: string
+            verified:
+              type: boolean
+          required: [expertise, verified]
+
+    # Topic schemas
+    Topic:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        slug:
+          type: string
+          pattern: '^[a-z0-9-]+$'
+        description:
+          type: string
+          maxLength: 200
+        iconUrl:
+          type: string
+          format: uri
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        postCount:
+          type: integer
+        followerCount:
+          type: integer
+        isFollowing:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, slug, description, color, postCount, followerCount, isFollowing, createdAt, updatedAt]
+
+    CreateTopicRequest:
+      type: object
+      required: [name, description, color]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: string
+          maxLength: 200
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+
+    UpdateTopicRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: string
+          maxLength: 200
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+
+    # Post/Content schemas
+    Post:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        professional:
+          $ref: '#/components/schemas/User'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+        contentType:
+          type: string
+          enum: [text, image, video, audio, document, link]
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+        thumbnailUrl:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum: [draft, published, archived, scheduled]
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topic'
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitSummary'
+        stats:
+          $ref: '#/components/schemas/PostStats'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, professionalId, title, content, contentType, status, topics, units, stats, createdAt, updatedAt]
+
+    PostSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        contentType:
+          type: string
+        thumbnailUrl:
+          type: string
+          format: uri
+        status:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        topicNames:
+          type: array
+          items:
+            type: string
+        stats:
+          $ref: '#/components/schemas/PostStats'
+      required: [id, title, contentType, status, topicNames, stats]
+
+    PostStats:
+      type: object
+      properties:
+        viewCount:
+          type: integer
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        shareCount:
+          type: integer
+        saveCount:
+          type: integer
+      required: [viewCount, likeCount, commentCount, shareCount, saveCount]
+
+    CreatePostRequest:
+      type: object
+      required: [unitId, title, content, contentType]
+      properties:
+        unitId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+        contentType:
+          type: string
+          enum: [text, image, video, audio, document, link]
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+        thumbnailUrl:
+          type: string
+          format: uri
+        topicIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        status:
+          type: string
+          enum: [draft, published, scheduled]
+          default: draft
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    UpdatePostRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+        mediaUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+        thumbnailUrl:
+          type: string
+          format: uri
+        topicIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        status:
+          type: string
+          enum: [draft, published, archived, scheduled]
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    # Unit schemas
+    UnitType:
+      type: string
+      enum: [professional, personal]
+
+    Unit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/UnitType'
+        ownerId:
+          type: string
+          format: uuid
+        owner:
+          $ref: '#/components/schemas/User'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        coverUrl:
+          type: string
+          format: uri
+        topicIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topic'
+        postCount:
+          type: integer
+        followerCount:
+          type: integer
+        isFollowing:
+          type: boolean
+        visibility:
+          type: string
+          enum: [private, public]
+          description: Professional units can be public; Personal units are always private in MVP
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, type, ownerId, name, description, topicIds, postCount, followerCount, isFollowing, visibility, createdAt, updatedAt]
+
+    UnitSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/UnitType'
+        name:
+          type: string
+        description:
+          type: string
+        coverUrl:
+          type: string
+          format: uri
+        postCount:
+          type: integer
+      required: [id, type, name, description, postCount]
+
+    UnitWithPosts:
+      allOf:
+        - $ref: '#/components/schemas/Unit'
+        - type: object
+          properties:
+            posts:
+              type: array
+              items:
+                $ref: '#/components/schemas/PostSummary'
+          required: [posts]
+
+    CreateProfessionalUnitRequest:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        coverUrl:
+          type: string
+          format: uri
+        topicIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        visibility:
+          type: string
+          enum: [private, public]
+          default: private
+
+    CreatePersonalUnitRequest:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        coverUrl:
+          type: string
+          format: uri
+
+    UpdateUnitRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        coverUrl:
+          type: string
+          format: uri
+        topicIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        visibility:
+          type: string
+          enum: [private, public]
+
+    AddPostToUnitRequest:
+      type: object
+      required: [postId, position]
+      properties:
+        postId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 0
+
+    RemovePostFromUnitRequest:
+      type: object
+      required: [postId]
+      properties:
+        postId:
+          type: string
+          format: uuid
+
+    ReorderUnitPostsRequest:
+      type: object
+      required: [postIds]
+      properties:
+        postIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+
+    # Focus schemas
+    Focus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        topicId:
+          type: string
+          format: uuid
+        topic:
+          $ref: '#/components/schemas/Topic'
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, topicId, topic, createdAt]
+
+    # Comment schemas
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        postId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/User'
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        likeCount:
+          type: integer
+        replyCount:
+          type: integer
+        isLiked:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, postId, userId, content, likeCount, replyCount, isLiked, createdAt, updatedAt]
+
+    CreateCommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+
+    UpdateCommentRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    # Notification schemas
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [like, comment, follow, mention, unit_invite, post_published, topic_new_post]
+        title:
+          type: string
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, type, title, message, isRead, createdAt]
+
+    NotificationListResponse:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unreadCount:
+          type: integer
+      required: [notifications, unreadCount]
+
+paths:
+  /auth/register:
+    $ref: 'paths/authentication.yaml#/paths/~1auth~1register'
+  /auth/login:
+    $ref: 'paths/authentication.yaml#/paths/~1auth~1login'
+  /auth/refresh:
+    $ref: 'paths/authentication.yaml#/paths/~1auth~1refresh'
+  /auth/logout:
+    $ref: 'paths/authentication.yaml#/paths/~1auth~1logout'
+  /auth/forgot-password:
+    $ref: 'paths/authentication.yaml#/paths/~1auth~1forgot-password'
+  /auth/reset-password:
+    $ref: 'paths/authentication.yaml#/paths/~1auth~1reset-password'
+  /account:
+    $ref: 'paths/account.yaml#/paths/~1account'
+  /profile:
+    $ref: 'paths/profile.yaml#/paths/~1profile'
+  /profile/{username}:
+    $ref: 'paths/profile.yaml#/paths/~1profile~1{username}'
+  /profile/update:
+    $ref: 'paths/profile.yaml#/paths/~1profile~1update'
+  /profile/{username}/follow:
+    $ref: 'paths/profile.yaml#/paths/~1profile~1{username}~1follow'
+  /posts:
+    $ref: 'paths/post.yaml#/paths/~1posts'
+  /posts/{postId}:
+    $ref: 'paths/post.yaml#/paths/~1posts~1{postId}'
+  /posts/{postId}/like:
+    $ref: 'paths/post.yaml#/paths/~1posts~1{postId}~1like'
+  /posts/{postId}/save:
+    $ref: 'paths/post.yaml#/paths/~1posts~1{postId}~1save'
+  /topics:
+    $ref: 'paths/topic.yaml#/paths/~1topics'
+  /topics/{topicId}:
+    $ref: 'paths/topic.yaml#/paths/~1topics~1{topicId}'
+  /topics/{topicId}/follow:
+    $ref: 'paths/topic.yaml#/paths/~1topics~1{topicId}~1follow'
+  /units:
+    $ref: 'paths/unit.yaml#/paths/~1units'
+  /units/{unitId}:
+    $ref: 'paths/unit.yaml#/paths/~1units~1{unitId}'
+  /units/{unitId}/topics:
+    $ref: 'paths/unit.yaml#/paths/~1units~1{unitId}~1topics'
+  /units/{unitId}/posts:
+    $ref: 'paths/unit.yaml#/paths/~1units~1{unitId}~1posts'
+  /units/{unitId}/reorder:
+    $ref: 'paths/unit.yaml#/paths/~1units~1{unitId}~1reorder'
+  /units/{unitId}/follow:
+    $ref: 'paths/unit.yaml#/paths/~1units~1{unitId}~1follow'
+  /focus:
+    $ref: 'paths/focus.yaml#/paths/~1focus'
+  /focus/{focusId}:
+    $ref: 'paths/focus.yaml#/paths/~1focus~1{focusId}'
+  /posts/{postId}/comments:
+    $ref: 'paths/comment.yaml#/paths/~1posts~1{postId}~1comments'
+  /comments/{commentId}:
+    $ref: 'paths/comment.yaml#/paths/~1comments~1{commentId}'
+  /comments/{commentId}/like:
+    $ref: 'paths/comment.yaml#/paths/~1comments~1{commentId}~1like'
+  /notifications:
+    $ref: 'paths/notification.yaml#/paths/~1notifications'
+  /notifications/{notificationId}/read:
+    $ref: 'paths/notification.yaml#/paths/~1notifications~1{notificationId}~1read'
+  /notifications/read-all:
+    $ref: 'paths/notification.yaml#/paths/~1notifications~1read-all'
+  /notifications/{notificationId}:
+    $ref: 'paths/notification.yaml#/paths/~1notifications~1{notificationId}'

@@ -1,0 +1,119 @@
+/api/focus:
+  get:
+    summary: Ambil daftar fokus
+    responses:
+      '200':
+        description: Daftar fokus
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Focus'
+  post:
+    summary: Buat fokus baru
+    security:
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FocusInput'
+    responses:
+      '201':
+        description: Fokus berhasil dibuat
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Focus'
+/api/focus/{id}:
+  get:
+    summary: Ambil detail fokus
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Detail fokus
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Focus'
+      '404':
+        description: Fokus tidak ditemukan
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Error'
+  put:
+    summary: Perbarui fokus
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FocusInput'
+    responses:
+      '200':
+        description: Fokus berhasil diperbarui
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Focus'
+  delete:
+    summary: Hapus fokus
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Fokus berhasil dihapus
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message: { type: string }
+/api/focus/{id}/follow:
+  post:
+    summary: Ikuti / berhenti mengikuti fokus
+    security:
+      - bearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [follow]
+            properties:
+              follow: { type: boolean }
+    responses:
+      '200':
+        description: Status follow diperbarui
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                following: { type: boolean }
+                followersCount: { type: integer }

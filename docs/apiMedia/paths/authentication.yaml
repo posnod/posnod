@@ -1,0 +1,387 @@
+paths:
+  /api/account/security/password:
+    patch:
+      summary: Mengubah password
+      tags: [Security, Authentication]
+      description: Mengganti password akun. Diperlukan password saat ini, password baru, dan konfirmasi password baru.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+            example:
+              currentPassword: "passwordLama123"
+              newPassword: "passwordBaru456"
+              confirmNewPassword: "passwordBaru456"
+              revokeOtherSessions: true
+      responses:
+        '200':
+          description: Password diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data: {}
+                message: "Password berhasil diperbarui"
+        '400':
+          description: Validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "Password baru dan konfirmasi tidak cocok"
+                  details:
+                    field: "confirmNewPassword"
+        '403':
+          description: Password saat ini salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "INVALID_CREDENTIALS"
+                  message: "Password saat ini salah"
+                  details: null
+
+  /api/account/security/login-methods:
+    get:
+      summary: Melihat metode login yang terhubung
+      tags: [Security, Authentication]
+      description: Mengembalikan daftar metode login yang terhubung dengan akun, termasuk Google, Apple, X, dan email, dengan status koneksi dan informasi pengenal.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar metode login berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    required: [methods]
+                    properties:
+                      methods:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LoginMethod'
+              example:
+                success: true
+                data:
+                  methods:
+                    - provider: "email"
+                      connected: true
+                      identifier: "budi@example.com"
+                      linkedAt: "2026-01-10T08:00:00Z"
+                      canDisconnect: false
+                    - provider: "google"
+                      connected: true
+                      identifier: "budi@gmail.com"
+                      linkedAt: "2026-02-15T10:00:00Z"
+                      canDisconnect: true
+                    - provider: "apple"
+                      connected: false
+                      identifier: null
+                      linkedAt: null
+                      canDisconnect: false
+                    - provider: "x"
+                      connected: false
+                      identifier: null
+                      linkedAt: null
+                      canDisconnect: false
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/account/security/login-methods/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [google, apple, x]
+        description: penyedia metode login (google, apple, atau x)
+    post:
+      summary: Menghubungkan metode login
+      tags: [Security, Authentication]
+      description: |
+        Menghubungkan akun dengan penyedia login eksternal (Google, Apple, atau X) melalui alur OAuth.
+
+        Alur menghubungkan:
+        1. Client memanggil endpoint ini dengan provider dan redirectUri.
+        2. Server memulai alur OAuth dan mengarahkan pengguna ke halaman login penyedia (Google/Apple/X).
+        3. Setelah pengguna menyetujui, penyedia mengarahkan kembali ke redirectUri dengan kode otorisasi.
+        4. Server memverifikasi kode dan menghubungkan identitas penyedia dengan akun yang sedang login.
+        5. Jika berhasil, metode login ditandai terhubung dan siap digunakan untuk login di masa mendatang.
+
+        Catatan:
+        - Satu akun hanya dapat menghubungkan satu identitas per provider.
+        - Jika provider sudah terhubung, respons 409.
+        - Minimal harus tersisa satu metode login yang dapat digunakan (biasanya email) agar akun tidak terkunci.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectLoginMethodRequest'
+            example:
+              redirectUri: "https://posnod.com/account/callback?provider=google"
+      responses:
+        '200':
+          description: Alur redirect/penghubungan dimulai
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  provider: "google"
+                  authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?..."
+                  redirectUri: "https://posnod.com/account/callback?provider=google"
+                message: "Alur penghubungan Google dimulai. Selesaikan login di halaman penyedia."
+        '201':
+          description: Metode login terhubung
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  provider: "google"
+                  identifier: "budi@gmail.com"
+                  linkedAt: "2026-11-18T09:05:00Z"
+                message: "Akun Google berhasil terhubung."
+        '400':
+          description: Request tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "redirectUri wajib diisi"
+                  details:
+                    field: "redirectUri"
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Provider sudah terhubung
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "PROVIDER_ALREADY_CONNECTED"
+                  message: "Google sudah terhubung dengan akun ini"
+                  details:
+                    provider: "google"
+    delete:
+      summary: Melepas metode login
+      tags: [Security, Authentication]
+      description: |
+        Melepas koneksi antara akun dengan penyedia login eksternal (Google, Apple, atau X).
+
+        Alur melepas:
+        1. Client memanggil endpoint ini dengan provider dan password saat ini untuk konfirmasi.
+        2. Server memverifikasi password. Jika salah, respons 403.
+        3. Jika provider tidak terhubung, respons 404.
+        4. Jika provider adalah metode login terakhir yang dapat digunakan (misal email adalah satu-satunya metode tersisa), respons 409 agar akun tidak terkunci.
+        5. Jika berhasil, koneksi provider dilepas dan identitas penyedia tidak dapat lagi digunakan untuk login ke akun ini.
+
+        Catatan:
+        - Tidak dapat melepas metode login terakhir yang tersisa.
+        - Setelah dilepas, pengguna harus menggunakan metode login lain (misal email dan password) untuk login.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisconnectLoginMethodRequest'
+            example:
+              currentPassword: "passwordLama123"
+      responses:
+        '200':
+          description: Metode login dilepas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  provider: "google"
+                message: "Koneksi Google telah dilepas dari akun Anda."
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Konfirmasi/password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "INVALID_CREDENTIALS"
+                  message: "Password saat ini salah"
+                  details: null
+        '404':
+          description: Provider tidak terhubung
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "PROVIDER_NOT_CONNECTED"
+                  message: "Apple tidak terhubung dengan akun ini"
+                  details:
+                    provider: "apple"
+        '409':
+          description: Tidak dapat melepas metode login terakhir
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "LAST_LOGIN_METHOD"
+                  message: "Tidak dapat melepas metode login terakhir. Minimal satu metode login harus tetap aktif."
+                  details: null
+
+  /api/account/security/sessions:
+    get:
+      summary: Melihat sesi/perangkat yang login
+      tags: [Security, Authentication]
+      description: Mengembalikan daftar sesi aktif dan perangkat yang login ke akun, termasuk sesi saat ini.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar sesi berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/SessionsResponse'
+              example:
+                success: true
+                data:
+                  currentSessionId: "sess_abc123"
+                  sessions:
+                    - id: "sess_abc123"
+                      isCurrent: true
+                      device: "Windows PC"
+                      browser: "Chrome 119"
+                      ip: "203.0.113.45"
+                      location: "Jakarta, Indonesia"
+                      lastActiveAt: "2026-11-18T08:50:00Z"
+                      createdAt: "2026-11-18T08:00:00Z"
+                    - id: "sess_def456"
+                      isCurrent: false
+                      device: "iPhone"
+                      browser: "Safari 17"
+                      ip: "198.51.100.23"
+                      location: "Bandung, Indonesia"
+                      lastActiveAt: "2026-11-15T14:20:00Z"
+                      createdAt: "2026-11-15T14:00:00Z"
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/account/security/sessions/{sessionId}:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Mengakhiri sesi pada perangkat tertentu
+      tags: [Security, Authentication]
+      description: Mengakhiri sesi pada perangkat tertentu berdasarkan sessionId. Sesi saat ini dapat diakhiri, tetapi token aktif akan invalid pada permintaan berikutnya.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Sesi diakhiri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  sessionId: "sess_def456"
+                message: "Sesi berhasil diakhiri"
+        '204':
+          description: Sesi diakhiri tanpa body
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sesi tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "SESSION_NOT_FOUND"
+                  message: "Sesi tidak ditemukan"
+                  details:
+                    sessionId: "sess_xyz789"
+

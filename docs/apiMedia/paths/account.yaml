@@ -1,0 +1,223 @@
+paths:
+  /api/account:
+    get:
+      summary: Melihat detail akun
+      tags: [Account, Account Information]
+      description: Mengembalikan profil lengkap akun yang sedang login, termasuk email, status verifikasi email, dan status akun.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Detail akun berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Account'
+              example:
+                success: true
+                data:
+                  id: "acc_1234567890"
+                  name: "Budi Santoso"
+                  username: "budisantoso"
+                  email: "budi@example.com"
+                  emailVerified: true
+                  avatarUrl: null
+                  bio: null
+                  location: null
+                  status: "active"
+                  createdAt: "2026-01-10T08:00:00Z"
+                  updatedAt: "2026-11-15T10:30:00Z"
+        '401':
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "UNAUTHENTICATED"
+                  message: "Token tidak valid atau kedaluwarsa"
+                  details: null
+        '403':
+          description: Akses ditolak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "FORBIDDEN"
+                  message: "Akun tidak memiliki akses ke sumber daya ini"
+                  details: null
+    delete:
+      summary: Menghapus akun secara permanen
+      tags: [Account, Account Management]
+      description: |
+        Minta penghapusan akun secara permanen. Diperlukan password saat ini dan konfirmasi eksplisit.
+
+        Alur penghapusan:
+        1. Client mengirim password saat ini dan konfirmasi.
+        2. Server memverifikasi kredensial. Jika salah, respons 403.
+        3. Jika sudah ada permintaan penghapusan aktif atau status akun tidak valid, respons 409.
+        4. Jika berhasil, permintaan diterima dan akun masuk masa tunggu (grace period) sebelum dihapus permanen.
+
+        Dampak selama dan setelah masa tunggu:
+        - Akun tidak dapat login dan ditandai status pending deletion.
+        - Media yang diunggah pengguna ditandai pending dan tidak dapat diakses/dikelola; data dipertahankan hingga masa tunggu berakhir, lalu dihapus permanen.
+        - Langganan Pro+ dibatalkan dan ditandai pending; fitur Pro+ tidak dapat digunakan selama masa tunggu, lalu data Pro+ dihapus permanen.
+        - Setelah masa tunggu berakhir, akun beserta semua data (Media dan data Pro+) dihapus permanen dan tidak dapat dipulihkan.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+            example:
+              currentPassword: "passwordLama123"
+              confirmation: "HAPUS_AKUN_SAYA"
+              reason: "Tidak lagi menggunakan layanan"
+      responses:
+        '200':
+          description: Permintaan penghapusan akun diterima, masa tunggu dimulai
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  deletionScheduledAt: "2026-11-25T09:05:00Z"
+                  gracePeriodDays: 14
+                  impact:
+                    media: "pending"
+                    proPlus: "pending"
+                message: "Permintaan penghapusan akun diterima. Akun akan dihapus permanen setelah masa tunggu 14 hari. Media dan Pro+ ditandai pending selama masa tunggu."
+        '204':
+          description: Akun berhasil dihapus tanpa body
+        '400':
+          description: Request tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "Field wajib tidak lengkap"
+                  details:
+                    missing: ["confirmation"]
+        '403':
+          description: Konfirmasi/password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "INVALID_CREDENTIALS"
+                  message: "Password saat ini atau konfirmasi salah"
+                  details: null
+        '409':
+          description: Permintaan penghapusan sudah ada / status tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "DELETION_PENDING"
+                  message: "Permintaan penghapusan akun sudah sedang diproses"
+                  details: null
+
+  /api/account/deactivate:
+    post:
+      summary: Menonaktifkan akun
+      tags: [Account, Account Management]
+      description: |
+        Menonaktifkan akun secara sementara. Diperlukan password saat ini dan konfirmasi.
+
+        Alur nonaktifasi:
+        1. Client mengirim password saat ini dan konfirmasi (opsional: alasan).
+        2. Server memverifikasi password. Jika salah, respons 403.
+        3. Jika akun sudah nonaktif, respons 409.
+        4. Jika berhasil, status akun diubah menjadi inactive dan login dinonaktifkan.
+
+        Dampak nonaktifasi:
+        - Akun tidak dapat login sampai diaktifkan kembali.
+        - Media ditandai pending dan tidak dapat diakses/dikelola sementara; data dipertahankan.
+        - Langganan Pro+ ditandai pending; fitur Pro+ tidak dapat digunakan selama akun nonaktif.
+        - Data akun, profil, dan produk terpertahankan dan dapat dipulihkan dengan mengaktifkan ulang akun.
+
+        Untuk menghapus permanen, gunakan DELETE /api/account.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeactivateAccountRequest'
+            example:
+              currentPassword: "passwordLama123"
+              confirmation: "NONAKTIFKAN_AKUN_SAYA"
+              reason: "Ingin istirahat dari layanan untuk sementara waktu"
+      responses:
+        '200':
+          description: Akun dinonaktifkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                data:
+                  status: "inactive"
+                  impact:
+                    media: "pending"
+                    proPlus: "pending"
+                message: "Akun berhasil dinonaktifkan. Media dan Pro+ ditandai pending dan dapat dipulihkan saat akun diaktifkan kembali."
+        '400':
+          description: Request tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Konfirmasi/password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "INVALID_CREDENTIALS"
+                  message: "Password saat ini atau konfirmasi salah"
+                  details: null
+        '409':
+          description: Akun sudah nonaktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                error:
+                  code: "ACCOUNT_ALREADY_INACTIVE"
+                  message: "Akun sudah dalam status nonaktif"
+                  details: null
+
