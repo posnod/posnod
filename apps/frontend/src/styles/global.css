@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import 'tailwind-scrollbar-hide/v4';
+@config '../../tailwind.config.js';
 @import './typography.css';
 @import './tokens.css';
 
@@ -35,7 +35,7 @@ body {
   .layout.layout--md { padding-inline: 100px; }
   .layout.layout--sm { padding-inline: 80px; }
 }
-
+ 
 /* ========= HEADER ========= */
 .header-row {
   width: 100%;
@@ -43,7 +43,6 @@ body {
   align-items: center;
   justify-content: space-between;
   height: 88px;
-  padding-inline: 20px;
 }
 
 .header-left,
@@ -61,14 +60,10 @@ body {
   margin: 0 8px;
   flex: 1;
   min-width: 0;
-  overflow: hidden; 
 }
 
 /* Tablet */
 @media (min-width: 769px) {
-  .header-row {
-    padding-inline: 115px;
-  }
   .header-center {
     gap: 24px;
     margin: 0;
@@ -77,9 +72,6 @@ body {
 
 /* Desktop */
 @media (min-width: 1024px) {
-  .header-row {
-    padding-inline: 200px;
-  }
   .header-center {
     margin-inline: auto;
     flex: initial;
@@ -109,35 +101,41 @@ body {
 @layer components {
       /* =========> BACKGROUND <========= */
     .bg-primary {
-    background-color: var(--color-primary);
+      background-color: var(--bg-primary);
     }
 
-      /* =========> BODER <========= */
+      /* =========> BORDER <========= */
     .border-light {
-      border-color: var(--color-primary-100);
+      border-color: var(--border-light);
     }
     .border-medium {
-      border-color: var(--color-primary-200);
+      border-color: var(--border-medium);
     }
     .border-dark {
-      border-color: var(--color-primary-900);
+      border-color: var(--border-dark);
     }
 
     /* =========> TEXT <========= */
     .text-primary {
-        color: var(--color-primary-900);
+        color: var(--text-primary);
     }
     .hover-text-primary:hover {
       color: var(--color-primary-600)
     }
     .text-secondary {
-        color: var(--color-primary-500);
+        color: var(--text-secondary);
     }
     .text-tertiary {
-        color: var(--color-primary-400);
+        color: var(--text-tertiary);
     }
     .text-disabled {
-        color: var(--color-primary-300);
+        color: var(--text-disabled);
+    }
+    .text-error {
+        color: var(--state-error);
+    }
+    .bg-border-light {
+        background-color: var(--border-light);
     }
   
     /* =========> BUTTON <========= */
@@ -259,3 +257,5 @@ body {
   .gap-xl { gap: 80px; }
   
 }
+
+

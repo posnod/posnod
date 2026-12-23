@@ -1,9 +1,17 @@
 {
   "compilerOptions": {
-    "jsx": "react",
-    "baseUrl": ".", 
+    "jsx": "preserve",
+    "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["src/*"]
-    }
-  }
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "ignoreDeprecations": "6.0"
+  },
+  "exclude": [
+    "node_modules",
+    ".next",
+    "src/components/ui/nav"
+  ]
 }
