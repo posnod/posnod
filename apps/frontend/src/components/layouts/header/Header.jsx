@@ -1,11 +1,13 @@
+'use client';
+
 import { Layout } from "@/components/layouts/Layout";
-import HeaderTemplate from "@/components/layouts/header/Variants/HeaderTemplate"; // Import sesuai kebutuhan system posnod
+import HeaderTemplate from "@/components/layouts/header/Variants/HeaderTemplate";
 
 const VARIANTS = {
-  template: HeaderTemplate, // Ganti sesuai import
+  template: HeaderTemplate,
 };
 
-export default function Header({ variant, left, center, right, size = "lg" }) {
+export default function Header({ variant, left, center, right, size = "small" }) {
   if (variant) {
     const VariantComponent = VARIANTS[variant];
     if (VariantComponent) {
@@ -15,7 +17,7 @@ export default function Header({ variant, left, center, right, size = "lg" }) {
   }
 
   return (
-    <header className="w-full bg-primary border-b ">
+    <header className="w-full bg-transparent">
       <Layout size={size}>
         <div className="header-row">
           <div className="header-left">{left}</div>
