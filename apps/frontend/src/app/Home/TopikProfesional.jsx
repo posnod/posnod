@@ -5,7 +5,7 @@ import BoldConnect18 from '@icons/pages/BoldConnect18';
 import BoldConnected18 from '@icons/pages/BoldConnected18';
 import Button from '@/components/foundations/Button';
 import FooterLinks from "@/app/FooterPage/Footer";
-import { useProfessionalsByTopic } from "@/hooks/useApi";
+import { useProfessionalsByTopic } from "@/hooks/useDummy";
 
 export default function TopikProfesional({ selectedTopic }) {
   const { professionals, loading, error } = useProfessionalsByTopic(selectedTopic);

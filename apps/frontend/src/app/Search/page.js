@@ -5,7 +5,7 @@ import BoldConnect18 from '@icons/pages/BoldConnect18';
 import BoldConnected18 from '@icons/pages/BoldConnected18';
 import LinearSearch from '@icons/system/LinearSearch';
 import MulaiDariTopik from "@/app/Search/MulaiDariTopik";
-import { useUnits, useTopics } from "@/hooks/useApi";
+import { useUnits, useTopics } from "@/hooks/useDummy";
 
 export default function SaranProfesional() {
   const [selectedTopicId, setSelectedTopicId] = useState(null);

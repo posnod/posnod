@@ -10,7 +10,7 @@ import ShareIcon from '@/components/icons/pages/ShareIcon';
 import SaveIcon from '@/components/icons/pages/SaveIcon';
 import LinearMoreOptions from '@/components/icons/pages/LinearMoreOptions';
 import CheklistIcon from '@/components/icons/pages/CheklistIcon';
-import { useContent } from '@/hooks/useApi';
+import { useContent } from '@/hooks/useDummy';
 
 export default function VideoArticleCard({ onReadArticle }) {
   const router = useRouter();

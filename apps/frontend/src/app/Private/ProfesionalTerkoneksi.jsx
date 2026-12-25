@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { professionalApi } from '@/lib/api';
+import { useMemo, useState } from 'react';
+import { dummyProfessionalsConnected } from '@/app/DummyDate';
 import BoldConnected18 from '@icons/pages/BoldConnected18';
 import FooterLinks from '@/app/FooterPage/Footer';
 
@@ -15,29 +15,8 @@ const normalizeProfessional = (item) => ({
 });
 
 export default function UserList() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [following, setFollowing] = useState({});
-
-  const fetchProfessionals = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await professionalApi.list();
-      const data = response.data || response || [];
-      setUsers(Array.isArray(data) ? data.map(normalizeProfessional) : []);
-    } catch (err) {
-      setError(err.message || 'Gagal memuat profesional');
-      setUsers([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchProfessionals();
-  }, [fetchProfessionals]);
+  const users = useMemo(() => (dummyProfessionalsConnected || []).map(normalizeProfessional), []);
 
   const handleToggle = (id) => {
     setFollowing((prev) => ({
@@ -45,30 +24,6 @@ export default function UserList() {
       [id]: !prev[id],
     }));
   };
-
-  if (loading) {
-    return (
-      <div className="hidden lg:block w-80 ml-28 mr-14">
-        <div className="space-y-5">
-          <p className="text-caption text-secondary">Memuat profesional...</p>
-        </div>
-        <FooterLinks />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="hidden lg:block w-80 ml-28 mr-14">
-        <div className="space-y-5">
-          <p className="text-caption text-error">
-            {error || 'Terjadi kesalahan pada server'}
-          </p>
-        </div>
-        <FooterLinks />
-      </div>
-    );
-  }
 
   if (users.length === 0) {
     return (

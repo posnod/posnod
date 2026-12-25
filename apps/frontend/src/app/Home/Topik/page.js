@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Button from "@/components/foundations/Button";
 import TopikProfesional from "@/app/Home/TopikProfesional";
 import LinearMoreOptions from "@/components/icons/pages/LinearMoreOptions";
-import { useTopics } from "@/hooks/useApi";
+import { useTopics } from "@/hooks/useDummy";
 
 export default function TopikPage() {
   const [selectedTopic, setSelectedTopic] = useState('riset');

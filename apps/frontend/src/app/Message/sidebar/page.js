@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import TanggapanIllustra from '../illustrator/tanggapan.jsx';
 import SaluranIllustra from '../illustrator/saluranIllustra.jsx';
 import DiscusionIcon from '@/components/icons/pages/DiscusionIcon';
 import DraftIcon from '@/components/icons/pages/DraftIcon';
 import ChevronRight from '@/components/icons/pages/ChevronRight';
-import TopicIcon from '@/components/icons/pages/TopicIcon';
-import { useMessages, useChannels } from '@/hooks/useApi';
+import { dummyTanggapan, dummySaluran } from '@/app/DummyDate';
 
-const normalizeMessage = (item) => ({
+const normalizeComment = (item) => ({
   id: item.id,
   name: item.name ?? item.displayName ?? item.fullName ?? '',
   time: item.time ?? item.createdAt ?? item.updatedAt ?? item.timestamp ?? '',
@@ -35,11 +34,8 @@ export default function MessageSidebar({
   onOpenDraft,
   onBrowseChannels,
 }) {
-  const { messages, loading: messagesLoading, error: messagesError } = useMessages();
-  const { channels, loading: channelsLoading, error: channelsError } = useChannels();
-
-  const tanggapanList = messages.map(normalizeMessage);
-  const saluranList = channels.map(normalizeChannel);
+  const tanggapanList = useMemo(() => (dummyTanggapan || []).map(normalizeComment), [dummyTanggapan]);
+  const saluranList = useMemo(() => (dummySaluran || []).map(normalizeChannel), [dummySaluran]);
 
   return (
     <aside className="w-80 max-w-full h-full bg-white border-r border-light overflow-y-auto">
@@ -90,23 +86,7 @@ export default function MessageSidebar({
         <div className="mt-7">
           <h3 className="text-caption text-primary">Tanggapan</h3>
           <div className="mt-3 space-y-1">
-            {messagesLoading ? (
-              <div className="mt-6 flex flex-col items-center text-center px-4">
-                <p className="text-caption text-secondary">Memuat tanggapan...</p>
-              </div>
-            ) : messagesError ? (
-              <div className="mt-6 flex flex-col items-center text-center px-4">
-                <div className="relative w-16 h-16">
-                  <TanggapanIllustra />
-                </div>
-                <p className="mt-4 text-body-sm text-primary">
-                  Belum ada tanggapan
-                </p>
-                <p className="mt-1 text-caption text-secondary leading-relaxed">
-                  Tanggapan pesan dari profesional akan ditampilkan di sini.
-                </p>
-              </div>
-            ) : tanggapanList.length > 0 ? (
+            {tanggapanList.length > 0 ? (
               tanggapanList.map((item) => (
                 <button
                   key={item.id}
@@ -133,7 +113,6 @@ export default function MessageSidebar({
                         {item.name}
                       </p>
                       <ChevronRight className="w-3 h-3 text-tertiary" />
-                      {item.topic && <TopicIcon topic={item.topic} className="ml-2" />}
                       <span className="text-caption text-tertiary">· {item.time}</span>
                     </div>
                     <p className="mt-0.5 truncate text-caption text-secondary">
@@ -171,23 +150,7 @@ export default function MessageSidebar({
           </div>
 
           <div className="mt-3 space-y-1">
-            {channelsLoading ? (
-              <div className="mt-6 flex flex-col items-center text-center px-4">
-                <p className="text-caption text-secondary">Memuat saluran...</p>
-              </div>
-            ) : channelsError ? (
-              <div className="mt-6 flex flex-col items-center text-center px-4">
-                <div className="relative w-16 h-16">
-                  <SaluranIllustra />
-                </div>
-                <p className="mt-4 text-body-sm text-primary">
-                  Belum bergabung saluran
-                </p>
-                <p className="mt-1 text-caption text-secondary">
-                  Telusuri saluran yang Anda minati.
-                </p>
-              </div>
-            ) : saluranList.length > 0 ? (
+            {saluranList.length > 0 ? (
               saluranList.map((item) => (
                 <button
                   key={item.id}
@@ -231,12 +194,6 @@ export default function MessageSidebar({
                 <p className="mt-1 text-caption text-secondary">
                   Telusuri saluran yang Anda minati.
                 </p>
-                <button
-                  onClick={onBrowseChannels}
-                  className="mt-4 px-5 py-2 radius-32 bg-secondary hover:bg-tertiary text-primary transition-colors"
-                >
-                  Telusuri saluran
-                </button>
               </div>
             )}
           </div>

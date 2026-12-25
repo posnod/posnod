@@ -2,7 +2,7 @@
 
 import React from 'react';
 import FooterLinks from "@/app/FooterPage/Footer";
-import { useTopics } from "@/hooks/useApi";
+import { useTopics } from "@/hooks/useDummy";
 
 export default function KategoriList({ selectedTopic }) {
   const { topics, loading, error } = useTopics();

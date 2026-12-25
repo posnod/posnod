@@ -3,7 +3,7 @@
 import React from 'react';
 import BoldConnected18 from '@icons/pages/BoldConnected18';
 import FooterLinks from "@/app/FooterPage/Footer";
-import { useProfessionalsByTopic } from "@/hooks/useApi";
+import { useProfessionalsByTopic } from "@/hooks/useDummy";
 
 export default function KoneksiProfesional({ topicId }) {
   const { professionals, loading, error } = useProfessionalsByTopic(topicId);

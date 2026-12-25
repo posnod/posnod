@@ -8,7 +8,7 @@ import NoteIcon from "@icons/pages/NoteIcon";
 import PlayIcon from "@icons/pages/PlayIcon";
 import SaveIcon from "@icons/pages/SaveIcon";
 import ShareIcon from "@icons/pages/ShareIcon";
-import { usePosts, useTopics } from "@/hooks/useApi";
+import { usePosts, useTopics } from "@/hooks/useDummy";
 import Link from "next/link";
 
 const metaIcons = {

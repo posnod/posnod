@@ -6,7 +6,7 @@ import ChevronLeft from '@/components/icons/pages/ChevronLeft';
 import ChevronDown from '@/components/icons/pages/ChevronDown';
 import ChevronUp from '@/components/icons/pages/ChevronUp';
 import CheklistIcon from '@/components/icons/pages/CheklistIcon';
-import { useContent } from '@/hooks/useApi';
+import { useContent } from '@/hooks/useDummy';
 
 export default function FullArticlePage({ onBack }) {
   const { content, loading, error } = useContent('article-1');
