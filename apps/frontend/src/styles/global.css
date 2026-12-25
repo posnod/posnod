@@ -33,8 +33,9 @@ body {
   .layout.layout--lg { padding-inline: 115px; }
   .layout.layout--md { padding-inline: 100px; }
   .layout.layout--sm { padding-inline: 80px; }
+  .layout.layout--xl { padding-inline: 150px; max-width: 1024px; }
 }
- 
+
 /* ========= HEADER ========= */
 .header-row {
   width: 100%;

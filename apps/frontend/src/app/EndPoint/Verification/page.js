@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import EmailVerification from "@/components/foundations/PopUp";
+import EmailVerification from "@/app/PopUp/Content/page";
 
 function VerificationContent() {
   const router = useRouter();

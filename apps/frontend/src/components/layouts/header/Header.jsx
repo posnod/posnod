@@ -7,7 +7,7 @@ const VARIANTS = {
   template: HeaderTemplate,
 };
 
-export default function Header({ variant, left, center, right, size = "sm" }) {
+export default function Header({ variant, left, center, right, size = "small" }) {
   if (variant) {
     const VariantComponent = VARIANTS[variant];
     if (VariantComponent) {

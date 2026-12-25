@@ -6,7 +6,7 @@ import Navbar from '@/components/layouts/header/parts/center/Navbar';
 import PosnodIcon from '@/components/layouts/header/parts/left/LogoPosnod'
 import ButtonUser from '@/components/layouts/header/parts/right/HeadRightAuth'
 
-export default function HeaderTemplate({ size = "lg" }) {
+export default function HeaderTemplate({ size = "small" }) {
   return (
     <header className="w-full bg-transparent relative z-40">
       <Layout size={size}>

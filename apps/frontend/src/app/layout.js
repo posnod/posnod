@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
         {isLoading && (
           <div className="fixed inset-0 z-50 bg-primary flex flex-col items-center justify-center" suppressHydrationWarning>
             <div className="w-16 h-16 mb-8">
-            <image
+            <img
               src="/images/LogoLoading.png"
               alt="Posnod Logo"
               className="w-full h-full object-contain" suppressHydrationWarning
