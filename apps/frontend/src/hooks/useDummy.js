@@ -57,19 +57,12 @@ export function usePosts(params = {}) {
 }
 
 export function useProfessionalsByTopic(topicId, params = {}) {
-  const [professionals, setProfessionals] = useState([]);
+  const [professionals, setProfessionals] = useState(dummyProfessionals);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!topicId) {
-      setProfessionals([]);
-      return;
-    }
-    const filtered = dummyProfessionals.filter((p) =>
-      p.topics.some((t) => t.id === topicId)
-    );
-    setProfessionals(filtered);
+    setProfessionals(dummyProfessionals);
     setLoading(false);
     setError(null);
   }, [topicId]);
