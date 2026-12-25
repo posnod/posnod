@@ -23,12 +23,12 @@ export default function LoginPage() {
   return (
     <form onSubmit={handleSubmit} className="h-full bg-white flex flex-col items-center justify-center px-4 py-8">
 
-      <h1 className="text-s1 text-primary-black tracking-tight mb-8 text-center">
+      <h1 className="text-s1 text-primary tracking-tight mb-8 text-center">
         Akun Posnod
       </h1>
 
       <div className="w-full max-w-xl mb-6">
-        <label htmlFor="email" className="block text-[18px] text-primary mb-2 ml-1 font-medium">
+        <label htmlFor="email" className="block text-md text-primary mb-2 ml-1">
           Email/Username
         </label>
 
@@ -42,11 +42,11 @@ export default function LoginPage() {
           variant="ghost"
           size="md"
           radius="full"
-          className="w-full h-14 px-6 rounded-xl text-md font-normal text-primary-black placeholder:text-primary-500 bg-primary-50"
+          className="w-full h-14 px-6 rounded-xl text-md text-primary placeholder:text-secondary bg-primary-50"
         />
 
         {error && (
-          <p className="text-error text-[14px] mt-2 ml-1">
+          <p className="text-error text-sm mt-2 ml-1">
             {error}
           </p>
         )}
@@ -54,7 +54,7 @@ export default function LoginPage() {
         <Button
           type="submit"
           disabled={loading}
-          className="w-full h-14 mt-4 rounded-xl text-md font-medium"
+          className="w-full h-14 mt-4 rounded-xl text-md"
           variant="fill"
           size="md"
           radius="full"
@@ -65,7 +65,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-xl flex items-center gap-4 mt-6 mb-6">
         <div className="h-px bg-border-light flex-1"></div>
-        <span className="text-[16px] text-primary-200 font-normal">Atau lanjutkan dengan</span>
+        <span className="text-md text-secondary">Atau lanjutkan dengan</span>
         <div className="h-px bg-border-light flex-1"></div>
       </div>
 
@@ -73,7 +73,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-center gap-4 w-full max-w-140">
         <Button
           type="button"
-          className="w-44 h-44 rounded-xl bg-primary-50 hover:bg-primary-100 flex items-center justify-center transition-colors"
+          className="w-44 h-44 rounded-xl bg-secondary hover:bg-primary-100 flex items-center justify-center transition-colors"
           variant="ghost"
           size="md"
           radius="16"
@@ -84,7 +84,7 @@ export default function LoginPage() {
 
         <Button
           type="button"
-          className="w-44 h-44 rounded-xl bg-primary-50 hover:bg-primary-100 flex items-center justify-center transition-colors"
+          className="w-44 h-44 rounded-xl bg-secondary hover:bg-primary-100 flex items-center justify-center transition-colors"
           variant="ghost"
           size="md"
           radius="16"
@@ -95,7 +95,7 @@ export default function LoginPage() {
 
         <Button
           type="button"
-          className="w-44 h-44 rounded-xl bg-primary-50 hover:bg-primary-100 flex items-center justify-center transition-colors"
+          className="w-44 h-44 rounded-xl bg-secondary hover:bg-primary-100 flex items-center justify-center transition-colors"
           variant="ghost"
           size="md"
           radius="16"
