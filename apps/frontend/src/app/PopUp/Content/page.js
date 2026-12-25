@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import Button from "@/components/foundations/Button";
 import Card from "@/app/PopUp/Card/page";
 import { useRequestOtp, useVerifyOtp, useCompleteRegister } from "@/hooks/useAuth";
@@ -25,7 +25,7 @@ import IconPendidikan from "@/components/icons/topik/IconPendidikan";
 import CloseIcon from "@/components/icons/system/CloseIcon";
 
 
-export default function ContentPopup({ email = "", onClose }) {
+function ContentPopup({ email = "", onClose }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const verifiedEmail = searchParams?.get("email") || email || "";
@@ -486,3 +486,13 @@ export default function ContentPopup({ email = "", onClose }) {
     </div>
   );
 }
+
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <ContentPopup />
+    </Suspense>
+  );
+}
+export { ContentPopup };

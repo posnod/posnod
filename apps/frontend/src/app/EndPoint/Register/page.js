@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import Register from "@/app/PopUp/Content/page";
+import { ContentPopup as Register } from "@/app/PopUp/Content/page";
 
 export default function RegisterPage() {
   return (
