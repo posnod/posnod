@@ -102,8 +102,3 @@ Atau jalankan aplikasi secara terpisah:
 - `doc/` → Spesifikasi API & dokumentasi arsitektur
 
 ---
-
-## 📖 Panduan Tim
-
-Untuk alur kerja Git, konvensi penamaan branch/commit, standar testing, dan linting, silakan baca:
-👉 [`docs/team-guidelines.md`](docs/team-guidelines.md)

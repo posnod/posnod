@@ -1,0 +1,52 @@
+{
+  "API CONTRACT POSNOD": {
+    "AUTH": [
+      {
+        "url": "http//:localhost:4000/api/auth/check-email",
+        "method": "POST",
+        "request Body": {
+          "email": "example@gmail.com"
+        },
+        "response success": {
+          "success": true,
+          "message": "Email belum terdaftar. Silakan lanjutkan pendaftaran.",
+          "data": {
+            "email": "mardin@gmail.com",
+            "isRegistered": false
+          }
+        },
+        "response Error": {
+          "success": false,
+          "message": "Email wajib diisi"
+        }
+      },
+      {
+        "url": "http://localhost:4000/api/auth/register",
+        "method": "POST",
+        "request Body": {
+          "email": "example@gmail.com",
+          "password": "password123",
+          "confirmPassword": "password123",
+          "targetPreference": "media"
+        },
+        "response success (201)": {
+          "success": true,
+          "message": "Registrasi berhasil. Silakan verifikasi email yang sudah dikirim ke: example@gmail.com",
+          "data": {
+            "id": "uuid",
+            "email": "example@gmail.com",
+            "isEmailVerified": false,
+            "status": "pending_verification",
+            "hasProAccess": false,
+            "targetPreference": "media",
+            "redirectTo": "media"
+          }
+        },
+        "response Error (400 / 409)": {
+          "success": false,
+          "message": "Email sudah terdaftar. Silakan login."
+        }
+      }
+    ]
+  }
+}
